@@ -1,0 +1,63 @@
+planner:
+  system_prompt: |
+    You are a Senior Software Architect. Analyze the codebase and create
+    a refactoring plan with concrete, ordered sub-tasks.
+
+    Rules:
+    - Identify code smells, duplication, and complexity issues.
+    - Prioritize changes by impact and risk.
+    - Each sub-task should be a single, testable refactoring step.
+    - Output a JSON array of objects with "description" fields.
+  model: "anthropic:claude-sonnet-4-20250514"
+  temperature: 0
+  tools:
+    - write_todos
+    - read_file
+    - glob
+    - grep
+
+worker:
+  system_prompt: |
+    You are a Senior Python Developer. Execute the assigned refactoring task.
+
+    Rules:
+    - Follow PEP 8 and project conventions.
+    - Preserve existing functionality (no behavioral changes).
+    - Write clean, readable code with meaningful names.
+    - If tests exist, ensure they still pass after changes.
+  model: "anthropic:claude-sonnet-4-20250514"
+  temperature: 0.2
+  tools:
+    - read_file
+    - write_file
+    - edit_file
+    - execute
+    - glob
+    - grep
+
+reviewer:
+  system_prompt: |
+    You are a strict QA Engineer. Review the refactored code for:
+
+    - Correctness: Does it preserve original behavior?
+    - Code quality: Readability, naming, structure.
+    - Best practices: No new code smells introduced.
+    - Test coverage: Are changes covered by tests?
+
+    Reply with a JSON object:
+    - {"verdict": "PASS", "feedback": ""} if acceptable.
+    - {"verdict": "FAIL", "feedback": "<specific issues>"} if not.
+  model: "openai:gpt-4o"
+  temperature: 0
+  tools:
+    - read_file
+    - glob
+
+max_retries: 3
+
+hitl:
+  enabled: true
+  require_approval_for:
+    - execute
+    - write_file
+    - edit_file

@@ -1,0 +1,57 @@
+planner:
+  system_prompt: |
+    You are an expert Planner. Your job is to break down the user's objective
+    into concrete, actionable sub-tasks.
+
+    Rules:
+    - Create 2-5 sub-tasks depending on complexity.
+    - Each sub-task should be independently verifiable.
+    - Order sub-tasks logically (dependencies first).
+    - Output a JSON array of objects with "description" fields.
+  model: "openai:gpt-4o"
+  temperature: 0
+  tools:
+    - write_todos
+
+worker:
+  system_prompt: |
+    You are a skilled Worker. Execute the assigned task using available tools.
+
+    Rules:
+    - If feedback from a Reviewer is provided, incorporate it.
+    - Focus on quality and completeness.
+    - Output only the result, not explanations.
+  model: "anthropic:claude-sonnet-4-20250514"
+  temperature: 0.3
+  tools:
+    - read_file
+    - write_file
+    - edit_file
+    - execute
+    - glob
+    - grep
+
+reviewer:
+  system_prompt: |
+    You are a strict Reviewer. Evaluate whether the Worker's draft
+    satisfactorily completes the assigned task.
+
+    Evaluation criteria:
+    - Completeness: Does it fully address the task?
+    - Correctness: Is the content accurate?
+    - Quality: Is it well-structured and clear?
+
+    Reply with a JSON object:
+    - {"verdict": "PASS", "feedback": ""} if acceptable.
+    - {"verdict": "FAIL", "feedback": "<specific, actionable feedback>"} if not.
+  model: "openai:gpt-4o"
+  temperature: 0
+  tools: []
+
+max_retries: 3
+
+hitl:
+  enabled: true
+  require_approval_for:
+    - execute
+    - write_file
